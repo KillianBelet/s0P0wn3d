@@ -69,6 +69,8 @@ static int capture(const char *path, char *out, size_t out_len) {
         BOOL suppress_external_codecs;
     } ginput = {1, NULL, FALSE, FALSE};
     ULONG_PTR gtoken = 0;
+    int x;
+    int y;
     int w;
     int h;
     HDC screen_dc;
@@ -98,7 +100,11 @@ static int capture(const char *path, char *out, size_t out_len) {
         snprintf(target, sizeof(target), "%s", path);
     }
 
-    /* Résolution de l'écran principal (virtuel : multi-moniteurs inclus) */
+    /* Résolution de l'écran virtuel (multi-moniteurs inclus). L'origine peut
+    ** être négative (moniteur à gauche ou au-dessus du primaire) : BitBlt doit
+    ** copier depuis (x, y) sinon la capture est décalée ou tronquée. */
+    x = GetSystemMetrics(SM_XVIRTUALSCREEN);
+    y = GetSystemMetrics(SM_YVIRTUALSCREEN);
     w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
     h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
     if (w <= 0 || h <= 0) {
@@ -127,7 +133,7 @@ static int capture(const char *path, char *out, size_t out_len) {
     hbmp_old = (HBITMAP)SelectObject(mem_dc, hbmp);
 
     /* CAPTUREBLT inclut les fenêtres superposées (couches, transparentes) */
-    if (!BitBlt(mem_dc, 0, 0, w, h, screen_dc, 0, 0, SRCCOPY | CAPTUREBLT)) {
+    if (!BitBlt(mem_dc, 0, 0, w, h, screen_dc, x, y, SRCCOPY | CAPTUREBLT)) {
         snprintf(out, out_len, "[screenshot] error — BitBlt failed (error %lu)\n", GetLastError());
         goto cleanup;
     }
