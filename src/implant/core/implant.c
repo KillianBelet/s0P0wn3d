@@ -355,15 +355,9 @@ int main(void) {
 #ifdef _WIN32
                 const char *msg = masquerade_is_installed() ? "[masquerade] active\r\n"
                                                             : "[masquerade] not installed\r\n";
-                int out_len = (int)strlen(msg);
-                memcpy(buf, msg, out_len);
-                buf[out_len] = '\x00';
-                buf[out_len + 1] = 'E';
-                buf[out_len + 2] = 'N';
-                buf[out_len + 3] = 'D';
-                tls_send(c, buf, out_len + 4);
 #else
                 const char *msg = "[masquerade] not supported on this platform\r\n";
+#endif
                 int out_len = (int)strlen(msg);
                 memcpy(buf, msg, out_len);
                 buf[out_len] = '\x00';
@@ -371,7 +365,6 @@ int main(void) {
                 buf[out_len + 2] = 'N';
                 buf[out_len + 3] = 'D';
                 tls_send(c, buf, out_len + 4);
-#endif
                 continue;
             }
 
