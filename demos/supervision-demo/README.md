@@ -7,8 +7,8 @@ Python standard library, calcul fixé **somme de 1 à steps**. Le superviseur es
 Depuis la racine de l'espace de travail :
 
 ```powershell
-python .\supervision-demo\supervisor.py
-python .\supervision-demo\supervisor.py --simulate-failures 0 --steps 10
+python .\demos\supervision-demo\supervisor.py
+python .\demos\supervision-demo\supervisor.py --simulate-failures 0 --steps 10
 ```
 
 Par défaut, la première tentative échoue volontairement au troisième pas ; la suivante calcule 55. Les événements JSON Lines sont écrits sur stdout, immédiatement vidés, avec un temps monotone relatif en millisecondes. Les erreurs d'arguments sont sur stderr.
@@ -30,13 +30,13 @@ Un chemin explicite relatif est interprété depuis le dossier courant. Le STOP 
 Ctrl+C (ou Ctrl+Break sous Windows), ou créer l'indicateur d'arrêt depuis un autre terminal :
 
 ```powershell
-New-Item -ItemType File .\supervision-demo\STOP
+New-Item -ItemType File .\demos\supervision-demo\STOP
 ```
 
 Un indicateur présent avant le départ empêche tout lancement de worker. Pendant le calcul ou l'attente de relance, sa présence termine le programme. Il faut le retirer explicitement pour permettre une prochaine exécution :
 
 ```powershell
-Remove-Item .\supervision-demo\STOP
+Remove-Item .\demos\supervision-demo\STOP
 ```
 
 Utiliser des chemins --stop-file différents pour deux exécutions indépendantes ; le STOP par défaut est volontairement commun aux exécutions du même dossier.

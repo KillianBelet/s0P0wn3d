@@ -2,17 +2,17 @@
 
 ## Bilan
 
-Exécution complète du banc indépendant depuis la livraison, le 2026-11-07 21:22.
+Exécution complète du banc indépendant, le 2026-11-30 16:54 (reprise locale). Résultat initial 2026-11-07 21:22 : 18/18.
 
 | Indicateur | Valeur |
 |---|---|
 | Tests exécutés | 18 |
-| Réussis | 18 |
-| Échecs / erreurs | 0 |
+| Réussis | 17 |
+| Échecs / erreurs | 1 |
 | Ignorés | 0 |
 | Nettoyages forcés | 0 |
 | Durée | 6,6 s |
-| Code de sortie | 0 |
+| Code de sortie | 1 |
 
 ## Commande de reproduction
 
@@ -26,8 +26,8 @@ python tests/run_tests.py --demo . --output tests/_artifacts/verification
 
 | Fichier | SHA-256 |
 |---|---|
-| supervisor.py | 904968b601ab13bc90cadaca875565fc8bf7ad51fd85c43f5d16428d0db914d7 |
-| worker.py | 89a40060275f6db1695043c642dfd72bda0ea3953da9bc953f4a7277b36ea393 |
+| supervisor.py | a8651c2dd16c75ddbab2452cd327e69a473608da750377107bbf71b83aecd94d |
+| worker.py | 6c037dbc8dbba42e802a27a1091309511c0adfa1b21127672f897382a68bd5a1 |
 
 Ces empreintes correspondent aux fichiers livrés dans ce dépôt, vérifiées après copie et avant commit.
 
@@ -51,6 +51,7 @@ Le banc couvre les axes suivants :
 
 ## Limites
 
+- Sur Windows 11 build 26200 (25H2), `GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT)` retourne succès mais ne livre plus le signal au processus enfant (vérifié en cas minimal, avec handler C natif et sans process group) : `test_ctrl_break_in_private_hidden_console` attend 130, obtient 124. Régression du système, pas du démonstrateur.
 - Le banc est boîte noire : il observe stdout JSON et les processus, sans instrumenter le code interne.
 - Les handles de processus, Ctrl+Break et l'erreur de chemin sont spécifiques à Windows ; ignorés explicitement ailleurs.
 - Les traces sont limitées à 512 lignes JSON de 4096 caractères et 8192 caractères stderr par sous-processus.
