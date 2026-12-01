@@ -32,3 +32,6 @@ credentials.json
 *.tmp
 temp/
 *.pdf
+
+# docs
+docs/images
