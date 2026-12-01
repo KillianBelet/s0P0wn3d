@@ -29,7 +29,7 @@ IMPLANT_DIR  = ../../implant/core
 PAYLOAD_DIR  = ../../implant/payloads
 
 # Libs Windows communes à l'implant
-WIN_LIBS = -lssl -lcrypto -lws2_32 -lgdi32 -lcrypt32 -lshell32 -liphlpapi
+WIN_LIBS = -lssl -lcrypto -lws2_32 -lgdi32 -lgdiplus -lcrypt32 -lshell32 -liphlpapi
 
 .PHONY: all server implant implant-debug implant-standalone embed certs clean
 
