@@ -14,7 +14,7 @@
  * privesc_uac_bypass — Lance un exécutable avec élévation via fodhelper.exe.
  *
  * @param exe_path  Chemin de l'exécutable à lancer en admin
- * @return  0 = succès, -1 = erreur registre, -2 = échec lancement fodhelper
+ * @return  0 = succès, -1 = erreur registre/exe introuvable, -1000-err = ShellExecuteEx échoué
  */
 int privesc_uac_bypass(const char *exe_path);
 

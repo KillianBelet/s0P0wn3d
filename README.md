@@ -64,8 +64,10 @@ s0P0wn3d/
 │       │   ├── privesc.c         — UAC bypass via fodhelper.exe
 │       │   └── privesc.h         — header privesc
 │       └── payloads/            ← modules additionnels
-│           ├── persist.c         — persistance Registry Run Key (HKCU)
-│           └── persist.h         — header persistance
+│           ├── persist.c / .h    — persistance Registry Run Key (HKCU)
+│           ├── shell.c / .h      — shell built-in natif (Win32 API)
+│           ├── masquerade.c / .h — copie vers %APPDATA%\winupdate.exe (T1036.003)
+│           └── screenshot.c / .h — capture d'écran GDI+PNG (T1113)
 ├── docs/                        ← preuves de chiffrement (pcap)
 └── README.md
 ```
@@ -511,7 +513,7 @@ aucun processus externe spawné, aucun outil tiers requis.
 | **Implant sans fenêtre** | Defense Evasion | Masquerading | T1036 | Processus sans fenêtre visible (`-mwindows`). Sysmon Event ID 1 : détecter les processus sans parent interactif. |
 | **UAC Bypass fodhelper** | Privilege Escalation | Bypass User Account Control | T1548.002 | Surveiller les écritures sur `HKCU\...\ms-settings\Shell\Open\command`. Sysmon Event ID 13. Détecter `fodhelper.exe` avec `ParentImage` inhabituel. |
 | **Persistance Registry Run Key** | Persistence | Registry Run Keys / Startup Folder | T1547.001 | Surveiller `HKCU\...\Run`. Event ID 4657 ou Sysmon Event ID 13. Valeur "WinUpdate" comme IOC. |
-| **Capture d'écran** | Collection | Screen Capture | T1113 | BitBlt + GDI+ PNG en-process (aucun process enfant). Surveillance `%TEMP%\*.png`, DLP screen-capture protection. | Surveiller `HKCU\...\Run`. Event ID 4657 ou Sysmon Event ID 13. Valeur "WinUpdate" comme IOC. |
+| **Capture d'écran** | Collection | Screen Capture | T1113 | BitBlt + GDI+ PNG en-process (aucun process enfant). Surveillance `%TEMP%\*.png`, DLP screen-capture protection. |
 
 ### Capacités planifiées
 
@@ -529,7 +531,7 @@ aucun processus externe spawné, aucun outil tiers requis.
 | Faiblesse | Détectabilité | Statut |
 |-----------|--------------|--------|
 | IP C2 hardcodée à la compilation | Reverse engineering (`strings implant.exe`) | Phase 3 : chiffrement des strings |
-| `cmd.exe` visible dans la liste des process | Task Manager / Sysmon | Phase 3 : built-in shell sans spawner cmd.exe |
+| `cmd.exe` visible dans la liste des process | Task Manager / Sysmon | ✅ Résolu — module shell built-in (`sh`) |
 | Clé de registre avec nom générique ("WinUpdate") | Autoruns / Sysmon Event ID 13 | Accepté — amélioration prévue Phase 3 (nom aléatoire) |
 | Certificats clients comme IOC | Extraction depuis binaire ou réseau | Phase 3 : rotation de certificats |
 | Pas d'obfuscation du binaire | Signatures AV statiques | Phase 3 : XOR string obfuscation, packer |
@@ -565,7 +567,7 @@ aucun processus externe spawné, aucun outil tiers requis.
 - [T1573.001 — Symmetric Cryptography](https://attack.mitre.org/techniques/T1573/001/)
 - [T1548.002 — Bypass User Account Control](https://attack.mitre.org/techniques/T1548/002/)
 - [T1036 — Masquerading](https://attack.mitre.org/techniques/T1036/)
-- [T1547.001 — Registry Run Keys](https://attack.mitre.org/techniques/T1547/001/) _(planifié)_
+- [T1547.001 — Registry Run Keys](https://attack.mitre.org/techniques/T1547/001/)
 - [T1113 — Screen Capture](https://attack.mitre.org/techniques/T1113/)
 ### UAC Bypass
 - [fodhelper.exe UAC Bypass — Pentestlab](https://pentestlab.blog/2017/06/07/uac-bypass-fodhelper/)

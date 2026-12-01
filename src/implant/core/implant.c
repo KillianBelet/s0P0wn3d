@@ -53,8 +53,7 @@
  *   T1071.001 — Application Layer Protocol (HTTPS/TLS)
  *   T1573.001 — Encrypted Channel (mTLS)
  *   T1547.001 — Boot or Logon Autostart Execution: Registry Run Keys
- *   T1036.003 — Masquerading:
- * Rename System Utilities (winupdate.exe)
+ *   T1036.003 — Masquerading: Rename System Utilities (winupdate.exe)
  */
 
 #ifdef _WIN32
