@@ -43,7 +43,7 @@ int keylog_stop(void);
  * keylog_dump — Retourne les frappes capturées et vide le buffer.
  *
  * Retourne un string alloué par malloc que l'appelant doit free().
- *   - "[keylogger not running]\r\n"    si inactif
+ *   - "[keylog] not running\r\n"    si inactif
  *   - "[no keystrokes captured]\r\n"   si buffer vide
  *   - contenu capturé + "\r\n"         sinon
  *

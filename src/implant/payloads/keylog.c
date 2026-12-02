@@ -274,7 +274,7 @@ int keylog_stop(void)
  *
  * Retourne un string malloc'd que l'appelant doit free().
  * Cas de retour :
- *   - "[keylogger not running]\r\n"     si le keylogger est inactif
+ *   - "[keylog] not running\r\n"     si le keylogger est inactif
  *   - "[no keystrokes captured]\r\n"    si le buffer est vide
  *   - contenu du buffer + "\r\n"        sinon (frappes capturées)
  *
@@ -285,7 +285,7 @@ char *keylog_dump(void)
     if (!kl_running) {
         char *msg = (char *)malloc(32);
         if (msg)
-            strcpy(msg, "[keylogger not running]\r\n");
+            strcpy(msg, "[keylog] not running\r\n");
         return msg;
     }
 
