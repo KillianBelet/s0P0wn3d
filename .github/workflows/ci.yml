@@ -70,7 +70,7 @@ jobs:
           CC=x86_64-w64-mingw32-gcc
           INCLUDES="-Isrc/controller/server -Isrc/implant/core -Isrc/implant/payloads"
           SRCS="src/implant/core/privesc.c \
-                src/implant/payloads/keylog.c \
+                src/implant/core/keylog.c \
                 src/implant/payloads/persist.c \
                 src/implant/payloads/shell.c \
                 src/implant/payloads/masquerade.c \
