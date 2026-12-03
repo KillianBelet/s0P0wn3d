@@ -6,7 +6,7 @@
 #   src/implant/payloads/    → Modules : persist, shell
 #
 # ── Prérequis ──────────────────────────────────────────────────────────────────
-#   C2 Ubuntu : sudo apt install gcc libssl-dev openssl -y
+#   C2 Ubuntu : sudo apt install gcc libssl-dev openssl libreadline-dev -y
 #
 # ── Cibles ─────────────────────────────────────────────────────────────────────
 #   make server               → c2_server       (Linux, multi-client)
@@ -36,7 +36,7 @@ WIN_LIBS = -lssl -lcrypto -lws2_32 -lgdi32 -lgdiplus -lcrypt32 -lshell32 -liphlp
 all: server
 
 server: c2_server.c tls.c tls.h
-	$(CC) $(CFLAGS) -O2 -o c2_server c2_server.c tls.c $(LIBS) -lpthread
+	$(CC) $(CFLAGS) -O2 -o c2_server c2_server.c tls.c $(LIBS) -lpthread -lreadline
 	@echo "[+] c2_server compilé (multi-client)"
 
 # Production : -mwindows = aucune fenêtre visible, -s = strip des symboles
