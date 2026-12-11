@@ -65,18 +65,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-mingw-w64-x86-64 libssl-dev
 
-      - name: Compile implant payloads (syntax + types check)
+      - name: Compile implant sources (syntax + types check)
         run: |
           CC=x86_64-w64-mingw32-gcc
           INCLUDES="-Isrc/controller/server -Isrc/implant/core -Isrc/implant/payloads"
-          SRCS="src/implant/core/privesc.c \
-                src/implant/core/keylog.c \
-                src/implant/payloads/persist.c \
-                src/implant/payloads/shell.c \
-                src/implant/payloads/masquerade.c \
-                src/implant/payloads/screenshot.c"
+          SRCS=$(find src/implant/core src/implant/payloads -name '*.c' | sort)
           for src in $SRCS; do
             echo ":: Compiling $src"
             $CC -Wall -Wextra -c $INCLUDES "$src" -o /dev/null || exit 1
           done
-          echo "All implant payloads compiled OK"
+          echo "All implant sources compiled OK"
