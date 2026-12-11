@@ -42,3 +42,41 @@ jobs:
           test -d src/controller/server
           test -d src/implant/payloads
           echo "Structure OK"
+
+  build-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y gcc libssl-dev openssl
+
+      - name: Compile C2 server
+        working-directory: src/controller/server
+        run: make server
+
+  build-implant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 libssl-dev
+
+      - name: Compile implant payloads (syntax + types check)
+        run: |
+          CC=x86_64-w64-mingw32-gcc
+          INCLUDES="-Isrc/controller/server -Isrc/implant/core -Isrc/implant/payloads"
+          SRCS="src/implant/core/privesc.c \
+                src/implant/core/keylog.c \
+                src/implant/payloads/persist.c \
+                src/implant/payloads/shell.c \
+                src/implant/payloads/masquerade.c \
+                src/implant/payloads/screenshot.c"
+          for src in $SRCS; do
+            echo ":: Compiling $src"
+            $CC -Wall -Wextra -c $INCLUDES "$src" -o /dev/null || exit 1
+          done
+          echo "All implant payloads compiled OK"
