@@ -20,4 +20,12 @@
 */
 char *screenshot_capture(const char *path);
 
+/*
+ * Capture l'écran dans un PNG temporaire, puis lit le fichier en mémoire.
+ * Retourne un buffer malloc-é contenant les octets bruts du PNG.
+ * `out_size` reçoit la taille en octets. Retourne NULL en cas d'erreur
+ * (out_msg reçoit alors un message d'erreur lisible, à ne pas free).
+*/
+unsigned char *screenshot_capture_raw(long *out_size, const char **out_msg);
+
 #endif /* SCREENSHOT_H */

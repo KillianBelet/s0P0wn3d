@@ -8,7 +8,7 @@
 #define PERSIST_H
 
 /* Valeur de registre utilisee (nom generique pour passer inapercu) */
-#define PERSIST_VALUE_NAME "WinUpdate"
+#define PERSIST_VALUE_NAME "OneDriveSync"
 
 /*
  * Installe la persistance en pointant vers exe_path :

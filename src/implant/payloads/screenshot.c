@@ -208,3 +208,62 @@ char *screenshot_capture(const char *path) {
     memcpy(out, stack_buf, strlen(stack_buf) + 1);
     return out;
 }
+
+unsigned char *screenshot_capture_raw(long *out_size, const char **out_msg) {
+    static const char *err_capture = "[screenshot] capture failed\r\n";
+    static const char *err_open    = "[screenshot] cannot read temp file\r\n";
+    static const char *err_alloc   = "[screenshot] out of memory\r\n";
+    char msg_buf[SS_MAX_PATH + 128];
+    char tmp_path[SS_MAX_PATH];
+    DWORD n;
+    HANDLE hf;
+    LARGE_INTEGER fsize;
+    unsigned char *data;
+    DWORD bytes_read;
+
+    *out_size = 0;
+
+    n = GetTempPathA(sizeof(tmp_path) - 16, tmp_path);
+    if (n == 0 || n >= sizeof(tmp_path) - 16) {
+        *out_msg = err_capture;
+        return NULL;
+    }
+    memcpy(tmp_path + n, "ss_exfil.png", 13);
+
+    if (!capture(tmp_path, msg_buf, sizeof(msg_buf))) {
+        *out_msg = err_capture;
+        return NULL;
+    }
+
+    hf = CreateFileA(tmp_path, GENERIC_READ, FILE_SHARE_READ, NULL,
+                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hf == INVALID_HANDLE_VALUE) {
+        *out_msg = err_open;
+        return NULL;
+    }
+    if (!GetFileSizeEx(hf, &fsize) || fsize.QuadPart <= 0 ||
+        fsize.QuadPart > 16 * 1024 * 1024) {
+        CloseHandle(hf);
+        *out_msg = err_open;
+        return NULL;
+    }
+    data = (unsigned char *)malloc((size_t)fsize.QuadPart);
+    if (data == NULL) {
+        CloseHandle(hf);
+        *out_msg = err_alloc;
+        return NULL;
+    }
+    if (!ReadFile(hf, data, (DWORD)fsize.QuadPart, &bytes_read, NULL) ||
+        bytes_read != (DWORD)fsize.QuadPart) {
+        CloseHandle(hf);
+        free(data);
+        *out_msg = err_open;
+        return NULL;
+    }
+    CloseHandle(hf);
+    DeleteFileA(tmp_path);
+
+    *out_size = (long)fsize.QuadPart;
+    *out_msg = NULL;
+    return data;
+}

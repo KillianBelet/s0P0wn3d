@@ -35,7 +35,7 @@
  * un nom neutre evite la mise en quarantaine par Defender de la
  * machine de DEV pendant les essais (voir PR). */
 #ifndef DEST_NAME
-#define DEST_NAME "winupdate.exe"
+#define DEST_NAME "OneDriveSync.exe"
 #endif
 
 /* Construit le chemin de destination dans dest (deja dimensionne

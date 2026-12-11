@@ -1,0 +1,4 @@
+/* Manifest embarqué — déclare asInvoker pour éviter la détection
+ * d'installeur Windows et le prompt UAC non désiré.
+ * L'implant hérite du token élevé de son parent (eventvwr.exe). */
+1 24 "implant.manifest"
