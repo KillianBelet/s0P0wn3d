@@ -17,6 +17,7 @@
 - [Élévation de privilèges](#élévation-de-privilèges--uac-bypass-t1548002)
 - [Chiffrement](#chiffrement)
 - [Persistance](#persistance)
+- [Extraction de credentials](#extraction-de-credentials-t1555004-t1552)
 - [MITRE ATT\&CK](#mitre-attck)
 - [Known Weaknesses](#known-weaknesses)
 - [Troubleshooting](#troubleshooting)
@@ -42,7 +43,11 @@
 | 3 | AV evasion (obfuscation strings) | 📋 Planifié |
 | 3 | Log rollback | 📋 Planifié |
 | 2 | Keylogger (T1056.001) — hook clavier, buffer in-memory | ✅ Fonctionnel |
-| 3 | Payloads avancés (loot) | 📋 Planifié |
+| 2 | Masquerading (T1036.003) — copie %APPDATA%\winupdate.exe | ✅ Fonctionnel |
+| 2 | Screenshot (T1113) — capture GDI + PNG GDI+ | ✅ Fonctionnel |
+| 2 | Shell built-in natif (T1059) — commandes Win32 sans cmd.exe | ✅ Fonctionnel |
+| 2 | Loot credentials (T1555.004) — dump Credential Manager | ✅ Fonctionnel |
+| 2 | Loot Wi-Fi (T1552) — extraction mots de passe Wi-Fi | ✅ Fonctionnel |
  
 ---
 
@@ -67,10 +72,11 @@ s0P0wn3d/
 │       │   ├── keylog.c          — keylogger (hook clavier, buffer in-memory)
 │       │   └── keylog.h          — header keylogger
 │       └── payloads/            ← modules additionnels
+│           ├── loot.c / .h       — extraction credentials + scan fichiers sensibles (T1005, T1555)
+│           ├── masquerade.c / .h — copie vers %APPDATA% (T1036.003)
 │           ├── persist.c / .h    — persistance Registry Run Key (HKCU)
-│           ├── shell.c / .h      — shell built-in natif (Win32 API)
-│           ├── masquerade.c / .h — copie vers %APPDATA%\winupdate.exe (T1036.003)
-│           └── screenshot.c / .h — capture d'écran GDI+PNG (T1113)
+│           ├── screenshot.c / .h — capture d'écran GDI+PNG (T1113)
+│           └── shell.c / .h      — shell built-in natif (T1059)
 ├── docs/                        ← preuves de chiffrement (pcap)
 └── README.md
 ```
@@ -279,10 +285,16 @@ desktop-target\user
 | `keylog_start` | Démarre le keylogger (hook clavier, capture en mémoire) |
 | `keylog_stop` | Arrête le keylogger |
 | `keylog_dump` | Récupère les frappes capturées et vide le buffer |
+| `sh <commande>` | Shell built-in natif (ls, cd, pwd, cat, whoami, sysinfo, ps, netstat…) — sans cmd.exe |
 | `persist_install` | Installe la persistance (Registry Run Key HKCU) |
 | `persist_remove` | Supprime la persistance |
 | `persist_status` | Vérifie si la persistance est active |
-| `screenshot [path]` | Capture d'écran de la cible en PNG (T1113). Path optionnel, défaut `%TEMP%\shot.png`. Le PNG est écrit sur la cible, le C2 n'affiche que le chemin |
+| `masquerade_install` | Copie l'implant vers `%APPDATA%\winupdate.exe` (T1036.003) |
+| `masquerade_remove` | Supprime la copie masquée |
+| `masquerade_status` | État de la copie masquée |
+| `screenshot [path]` | Capture d'écran de la cible en PNG (T1113). Path optionnel, défaut `%TEMP%\shot.png` |
+| `loot_creds` | Dump du Windows Credential Manager (T1555.004) |
+| `loot_wifi` | Extraction des mots de passe Wi-Fi sauvegardés (T1552) |
 | `bg` / `background` | Retour au menu principal sans fermer la session |
 | `close` | Ferme la session (kill l'implant) et retour au menu |
 | `exit` | Envoie 'exit' à l'implant (il s'arrête définitivement) |
@@ -507,6 +519,61 @@ aucun processus externe spawné, aucun outil tiers requis.
 
 ---
 
+## Extraction de credentials (T1555.004, T1552)
+
+L'implant peut extraire les credentials stockés sur la cible via deux commandes :
+
+### Credential Manager (T1555.004)
+
+```
+[S0]> loot_creds
+[loot] Windows Credential Manager — MITRE T1555.004
+
+  3 credential(s) trouves
+
+--- [1] GENERIC ---
+  target: git:https://github.com
+  user:   user@example.com
+  secret: ghp_xxxxxxxxxxxx
+
+--- [2] DOMAIN ---
+  target: TERMSRV/192.168.1.10
+  user:   DOMAIN\admin
+```
+
+- **API** : `CredEnumerateA` (advapi32.dll) — énumère tous les credentials stockés
+- **Secrets en clair** : uniquement pour les types GENERIC et VISIBLE (mot de passe Git, tokens, etc.)
+- **Credentials domaine** : listés (target + user) mais le secret reste chiffré par Windows
+
+### Wi-Fi (T1552)
+
+```
+[S0]> loot_wifi
+[loot] Wi-Fi saved passwords — MITRE T1552
+
+--- MonReseau ---
+  auth: WPA2PSK
+  key:  MotDePasseWifi123
+
+--- Bureau ---
+  auth: WPA2PSK
+  key:  (non disponible — besoin admin)
+```
+
+- **API** : `WlanGetProfile` (wlanapi.dll) avec flag `WLAN_PROFILE_GET_PLAINTEXT_KEY`
+- **Mot de passe en clair** : nécessite les droits administrateur. Sans admin, les réseaux sont listés mais le mot de passe n'est pas accessible
+- **Astuce** : utiliser `elevate` avant `loot_wifi` pour obtenir les mots de passe
+
+### Détection (Blue Team)
+
+| Indicateur | Description |
+|-----------|-------------|
+| `CredEnumerateA` | Appel API advapi32 par un process inhabituel. Sysmon Event ID 10 (ProcessAccess) |
+| `WlanGetProfile` avec plaintext flag | Chargement de wlanapi.dll par un process sans fenêtre. Sysmon Event ID 7 (ImageLoad) |
+| Accès massif au Credential Manager | Windows Event ID 5379 (Credential Manager credentials were read) |
+
+---
+
 ## MITRE ATT&CK
 
 ### Capacités implémentées
@@ -520,15 +587,19 @@ aucun processus externe spawné, aucun outil tiers requis.
 | **UAC Bypass fodhelper** | Privilege Escalation | Bypass User Account Control | T1548.002 | Surveiller les écritures sur `HKCU\...\ms-settings\Shell\Open\command`. Sysmon Event ID 13. Détecter `fodhelper.exe` avec `ParentImage` inhabituel. |
 | **Keylogger** | Collection | Input Capture: Keylogging | T1056.001 | Hook clavier via `SetWindowsHookExA(WH_KEYBOARD_LL)`. Buffer in-memory (pas d'I/O disque). Sysmon Event ID 10. Antivirus comportemental. |
 | **Persistance Registry Run Key** | Persistence | Registry Run Keys / Startup Folder | T1547.001 | Surveiller `HKCU\...\Run`. Event ID 4657 ou Sysmon Event ID 13. Valeur "WinUpdate" comme IOC. |
+| **Shell built-in** | Execution | Command and Scripting Interpreter | T1059 | Commandes Win32 natives sans spawn de cmd.exe. Pas de Event ID 4688 pour cmd.exe — plus discret. Détection par comportement API. |
+| **Masquerading** | Defense Evasion | Masquerading: Rename System Utilities | T1036.003 | Copie vers `%APPDATA%` avec attribut caché. Surveiller les copies de binaires dans `%APPDATA%`. Sysmon Event ID 11 (FileCreate). |
 | **Capture d'écran** | Collection | Screen Capture | T1113 | BitBlt + GDI+ PNG en-process (aucun process enfant). Surveillance `%TEMP%\*.png`, DLP screen-capture protection. |
+| **Loot Credential Manager** | Credential Access | Credentials from Password Stores: Windows Credential Manager | T1555.004 | `CredEnumerateA` sur le Credential Manager. Sysmon Event ID 10 (ProcessAccess). Surveiller les appels à advapi32 `CredEnumerate`. |
+| **Loot Wi-Fi** | Credential Access | Unsecured Credentials | T1552 | Extraction via API Wlan (`WlanGetProfile` avec flag plaintext key). Surveiller les appels à wlanapi.dll par un process inhabituel. |
 
 ### Capacités planifiées
 
 | Capacité | Tactic | Technique | ID | Blue Team Note |
 |----------|--------|-----------|-----|----------------|
-| **Loot (exfiltration)** | Collection / Exfiltration | Data from Local System | T1005 | Surveiller les accès aux fichiers sensibles (`SAM`, `.ssh/`). Event ID 4663. |
 | **Privesc (autres vecteurs)** | Privilege Escalation | Exploitation for Privilege Escalation | T1068 | Auditer les misconfigurations locales. Event ID 4672. |
 | **AV evasion** | Defense Evasion | Obfuscated Files or Information | T1027 | XOR string obfuscation, packer. |
+| **Log rollback** | Defense Evasion | Indicator Removal | T1070 | Nettoyage des traces d'exécution. |
  
 ---
 
@@ -575,7 +646,10 @@ aucun processus externe spawné, aucun outil tiers requis.
 - [T1036 — Masquerading](https://attack.mitre.org/techniques/T1036/)
 - [T1056.001 — Input Capture: Keylogging](https://attack.mitre.org/techniques/T1056/001/)
 - [T1547.001 — Registry Run Keys](https://attack.mitre.org/techniques/T1547/001/)
+- [T1036.003 — Masquerading: Rename System Utilities](https://attack.mitre.org/techniques/T1036/003/)
 - [T1113 — Screen Capture](https://attack.mitre.org/techniques/T1113/)
+- [T1555.004 — Windows Credential Manager](https://attack.mitre.org/techniques/T1555/004/)
+- [T1552 — Unsecured Credentials](https://attack.mitre.org/techniques/T1552/)
 ### UAC Bypass
 - [fodhelper.exe UAC Bypass — Pentestlab](https://pentestlab.blog/2017/06/07/uac-bypass-fodhelper/)
 - [ShellExecuteExA — Win32 API](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecuteexa)
